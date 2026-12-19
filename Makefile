@@ -137,8 +137,8 @@ proxy: cert check-config
 	  --scripts '$(CURDIR)/config_proxy.py' \
 	  --set keep_host_header=true --set connection_strategy=lazy \
 	  --set upstream_cert=false --set ssl_insecure=false --set http2=false \
-	  --set flow_detail=0 --set body_size_limit=10m \
-	  --set 'block_list=|!~src ^$(SOURCE_IP_RE):|444' \
+	  --set flow_detail=2 --set body_size_limit=10m \
+	  --set 'block_list=|!~src ^192\.168\.2\.|444' \
 	  --set 'station_target=$(STATION_IP)' \
 	  --set 'station_device_id=$(STATION_DEVICE_ID)' --set 'station_platform=$(STATION_PLATFORM)' \
 	  --set 'station_state=$(CURDIR)/private/enable_state.json' $(OFFER_OPTIONS)

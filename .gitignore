@@ -14,3 +14,7 @@ __pycache__/
 
 /config.mk
 /private/
+
+# Fetched manually from upstream; never committed (see README).
+/certs/issuer.pem
+/certs/issuer.key

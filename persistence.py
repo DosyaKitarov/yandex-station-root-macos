@@ -25,7 +25,7 @@ PREPARE_STAGING = """set -eu
 expected_uid=0
 staging_root=/data
 [ "$(id -u)" = "$expected_uid" ] || { echo 'Root ADB required' >&2; exit 1; }
-if [ ! -d "$staging_root" ] || [ -L "$staging_root" ]; then
+if [ ! -d "$staging_root" ]; then
     echo 'Expected /data directory' >&2
     exit 1
 fi
@@ -258,20 +258,26 @@ STATUS_PATHS_PROBE = """set -eu
 staging_root=/data
 quasar_data=/data/quasar
 state=present
-for dir in "$staging_root" "$staging_root/local" "$staging_root/local/tmp"; do
-    if [ -L "$dir" ]; then
-        state=symlink
-        break
-    elif [ -d "$dir" ]; then
-        continue
-    elif [ -e "$dir" ]; then
-        state='not a directory'
-        break
-    else
-        state=missing
-        break
-    fi
-done
+if [ -d "$staging_root" ]; then
+    for dir in "$staging_root/local" "$staging_root/local/tmp"; do
+        if [ -L "$dir" ]; then
+            state=symlink
+            break
+        elif [ -d "$dir" ]; then
+            continue
+        elif [ -e "$dir" ]; then
+            state='not a directory'
+            break
+        else
+            state=missing
+            break
+        fi
+    done
+elif [ -e "$staging_root" ]; then
+    state='not a directory'
+else
+    state=missing
+fi
 printf 'Staging directory %s: %s\\n' "$staging_root/local/tmp" "$state"
 for m in activate_adb_quasmodrom activate_network_adb; do
     if [ -f "$quasar_data/$m" ]; then echo "$m present"; else echo "$m missing"; fi
@@ -372,7 +378,8 @@ lock={LOCK}
 mounts=/proc/mounts
 quasar_data=/data/quasar
 [ "$(id -u)" = "$expected_uid" ] || {{ echo 'Root ADB required' >&2; exit 1; }}
-for dir in "$staging_root" "$staging_root/local" "$staging_root/local/tmp"; do
+[ -d "$staging_root" ] || {{ printf 'Unexpected staging directory %s\\n' "$staging_root" >&2; exit 1; }}
+for dir in "$staging_root/local" "$staging_root/local/tmp"; do
     [ ! -L "$dir" ] && [ -d "$dir" ] || {{ printf 'Unexpected staging directory %s\\n' "$dir" >&2; exit 1; }}
 done
 mkdir "$lock" || {{ echo 'Persistence lock exists; inspect it before removing it' >&2; exit 1; }}

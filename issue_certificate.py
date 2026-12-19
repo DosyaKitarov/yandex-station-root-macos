@@ -13,14 +13,13 @@ root = Path(__file__).resolve().parent
 private = root / "private"
 path = private / "server.pem"
 issuer = x509.load_pem_x509_certificate((root / "certs/issuer.pem").read_bytes())
-# The bundled issuer has a P-384 key; this script creates RSA leaf keys.
 issuer_key = cast(
     "ec.EllipticCurvePrivateKey",
     serialization.load_pem_private_key((root / "certs/issuer.key").read_bytes(), password=None),
 )
 issuer_public_key = cast("ec.EllipticCurvePublicKey", issuer.public_key())
 if issuer_key.public_key().public_numbers() != issuer_public_key.public_numbers():
-    raise SystemExit("CA key does not match certs/issuer.pem. Restore the bundled CA files.")
+    raise SystemExit("CA key does not match certs/issuer.pem. Re-fetch the CA files (see README step 2).")
 if path.exists():
     leaf_key = cast(
         "rsa.RSAPrivateKey", serialization.load_pem_private_key(path.read_bytes(), password=None)

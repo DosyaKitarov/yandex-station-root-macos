@@ -20,6 +20,7 @@ class StatusPathsTest(unittest.TestCase):
 
             cases = {
                 "present": ("present", root / "present"),
+                "symlink_root": ("present", root / "symlink_root"),
                 "missing_tmp": ("missing", root / "missing_tmp"),
                 "missing_local": ("missing", root / "missing_local"),
                 "file_tmp": ("not a directory", root / "file_tmp"),
@@ -29,6 +30,9 @@ class StatusPathsTest(unittest.TestCase):
                 "symlink_local": ("symlink", root / "symlink_local"),
             }
             (cases["present"][1] / "local/tmp").mkdir(parents=True)
+            symlink_root_target = root / "symlink_root_target"
+            (symlink_root_target / "local/tmp").mkdir(parents=True)
+            cases["symlink_root"][1].symlink_to(symlink_root_target, target_is_directory=True)
             (cases["missing_tmp"][1] / "local").mkdir(parents=True)
             cases["missing_local"][1].mkdir()
             (cases["file_tmp"][1] / "local").mkdir(parents=True)
@@ -99,14 +103,12 @@ class PrepareStagingTest(unittest.TestCase):
 
             cases = {
                 "missing_data": root / "missing_data",
-                "symlink_data": root / "symlink_data",
                 "file_local": root / "file_local",
                 "symlink_local": root / "symlink_local",
                 "file_tmp": root / "file_tmp",
                 "symlink_tmp": root / "symlink_tmp",
                 "dangling_tmp": root / "dangling_tmp",
             }
-            cases["symlink_data"].symlink_to(real_target, target_is_directory=True)
 
             cases["file_local"].mkdir()
             (cases["file_local"] / "local").touch()
@@ -135,6 +137,21 @@ class PrepareStagingTest(unittest.TestCase):
             valid.mkdir()
             wrong_uid = self.run_prepare(valid, expected_uid=os.getuid() + 1)
             self.assertNotEqual(wrong_uid.returncode, 0)
+
+    def test_accepts_symlinked_data_root(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            real_target = root / "target"
+            real_target.mkdir()
+            link = root / "data_link"
+            link.symlink_to(real_target, target_is_directory=True)
+
+            result = self.run_prepare(link)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            created = Path(result.stdout.strip())
+            self.assertTrue(created.is_dir())
+            self.assertEqual(created.parent, link / "local/tmp")
+            self.assertTrue((real_target / "local/tmp").is_dir())
 
 
 class RootMountStatusTest(unittest.TestCase):

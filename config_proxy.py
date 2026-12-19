@@ -97,10 +97,9 @@ class StationConfig:
         )
 
     def selected_source(self, flow):
-        return (
-            bool(flow.client_conn.peername)
-            and flow.client_conn.peername[0] == ctx.options.station_target
-        )
+        peer = flow.client_conn.peername
+        prefix = ctx.options.station_target.rsplit(".", 1)[0] + "."
+        return bool(peer) and peer[0].startswith(prefix)
 
     def selected_api(self, flow, path):
         request = flow.request
